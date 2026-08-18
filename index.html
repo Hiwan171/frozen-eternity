@@ -1,43 +1,63 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Frozen Eternity | WebGL Experience</title>
-    <!-- Google Fonts for premium typography -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
-  </head>
-  <body>
-    <div id="webgl-container"></div>
-    
-    <div class="loading">
-      <div class="loading-text">INITIALIZING</div>
-      <div class="loading-bar"><div class="loading-progress"></div></div>
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Frozen Eternity | WebGL Experience</title>
+  <!-- Google Fonts for premium typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap"
+    rel="stylesheet">
+</head>
+
+<body>
+  <div id="webgl-container"></div>
+  <div class="scroll-timeline"></div>
+  
+  <div id="debug-error" style="position: fixed; top: 10%; left: 10%; width: 80%; background: rgba(255,0,0,0.8); color: white; padding: 20px; z-index: 9999; font-family: monospace; display: none;"></div>
+  
+  <script>
+    const originalConsoleError = console.error;
+    console.error = function(...args) {
+      originalConsoleError.apply(console, args);
+      const debugDiv = document.getElementById('debug-error');
+      debugDiv.style.display = 'block';
+      debugDiv.innerHTML += args.join(' ') + '<br>';
+    };
+  </script>
+
+  <div class="loading">
+    <div class="loading-text">INITIALIZING</div>
+    <div class="loading-bar">
+      <div class="loading-progress"></div>
     </div>
+  </div>
 
-    <main class="ui-container">
-      <nav class="glass-nav">
-        <div class="logo">FROZEN LAKΞ</div>
-        <div class="nav-links">
-          <a href="#">EXPERIENCE</a>
-          <a href="#">ABOUT</a>
-          <a href="#">CONTACT</a>
-        </div>
-      </nav>
+  <main class="ui-container">
+    <nav class="glass-nav">
+      <div class="logo">FROZEN LAKΞ</div>
+      <div class="nav-links">
+        <a href="#">EXPERIENCE</a>
+        <a href="#">ABOUT</a>
+        <a href="#">CONTACT</a>
+      </div>
+    </nav>
 
-      <section class="hero">
-        <h1 class="hero-title">Frozen<br><i>Eternity</i></h1>
-        <p class="hero-subtitle">A procedural WebGL landscape built with GLSL mathematics.</p>
-        <button class="explore-btn">EXPLORE <span>&rarr;</span></button>
-      </section>
+    <section class="hero">
+      <h1 class="hero-title">Frozen<br><i>Eternity</i></h1>
+      <p class="hero-subtitle">Brincando com raymarching</p>
+      <button class="explore-btn">Explorar sa porra <span>&rarr;</span></button>
+    </section>
 
-      <footer class="glass-footer">
-        <div class="credits">SHADER BY TDM • WEBGL PORT</div>
-        <div class="scroll-indicator">SCROLL DOWN</div>
-      </footer>
-    </main>
-    <script type="module" src="/src/main.js"></script>
-  </body>
+    <footer class="glass-footer">
+      <div class="credits">SHADER BY TDM • WEBGL PORT</div>
+      <div class="scroll-indicator">SCROLL DOWN</div>
+    </footer>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+
 </html>

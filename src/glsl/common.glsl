@@ -50,35 +50,40 @@ float noise1(float x) {
     float i = floor(x);
     float f = fract(x);
     f = f*f*(3.0-2.0*f);
-    return mix(hash11(i), hash11(i+1.0), f);
+    // Use texture baking for 1D noise (sample along x-axis)
+    return texture(iChannel0, vec2(i + f + 0.5, 0.5) / 1024.0).x;
 }
 
 float noise12(vec2 p) {
     vec2 i = floor(p);
     vec2 f = fract(p);
-    vec2 u = f*f*(3.0-2.0*f);
-    return mix( mix( hash12( i + vec2(0.0,0.0) ), 
-                     hash12( i + vec2(1.0,0.0) ), u.x),
-                mix( hash12( i + vec2(0.0,1.0) ), 
-                     hash12( i + vec2(1.0,1.0) ), u.x), u.y);
+    // Cubic interpolation for smooth noise
+    f = f*f*(3.0-2.0*f);
+    // Hardware bilinear filtering combined with cubic interpolation
+    return texture(iChannel0, (i + f + 0.5) / 1024.0).x;
 }
 
 float noise13(vec3 x) {
     vec3 p = floor(x);
     vec3 f = fract(x);
     f = f*f*(3.0-2.0*f);
-    return mix(mix(mix( hash13(p+vec3(0,0,0)), hash13(p+vec3(1,0,0)),f.x),
-                   mix( hash13(p+vec3(0,1,0)), hash13(p+vec3(1,1,0)),f.x),f.y),
-               mix(mix( hash13(p+vec3(0,0,1)), hash13(p+vec3(1,0,1)),f.x),
-                   mix( hash13(p+vec3(0,1,1)), hash13(p+vec3(1,1,1)),f.x),f.y),f.z);
+    
+    // Simulate 3D noise using 2D texture slices
+    vec2 uv1 = (p.xy + vec2(37.0, 17.0) * p.z) + f.xy;
+    vec2 uv2 = (p.xy + vec2(37.0, 17.0) * (p.z + 1.0)) + f.xy;
+    
+    float n1 = texture(iChannel0, (uv1 + 0.5) / 1024.0).x;
+    float n2 = texture(iChannel0, (uv2 + 0.5) / 1024.0).x;
+    
+    return mix(n1, n2, f.z);
 }
 
 vec2 noise2(vec2 x) {
     vec2 p = floor(x);
     vec2 f = fract(x);
     f = f*f*(3.0-2.0*f);
-    vec2 res = mix( mix( hash22(p + vec2(0,0)), hash22(p + vec2(1,0)), f.x),
-                    mix( hash22(p + vec2(0,1)), hash22(p + vec2(1,1)), f.x), f.y);
+    // Sample rg channels for 2D noise output
+    vec2 res = texture(iChannel0, (p + f + 0.5) / 1024.0).xy;
     return res - 0.5;
 }
 

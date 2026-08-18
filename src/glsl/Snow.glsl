@@ -4,7 +4,7 @@
  * Contact: tdmaav@gmail.com
  */
 
-//#define LOW_END
+#define LOW_END
 
 const float THRESHOLD 	= 0.001;
 const float EPSILON 	= 5e-3;
@@ -15,6 +15,9 @@ const float CRACKS_THICKNESS = 0.9;
 const float CRACKS_ALPHA = 0.8;
 const float REFRACTION = 0.8;
 const float BUBBLES_BRIGHTNESS = 0.4;
+// Uniform driven by scroll
+uniform float uCameraZ;
+
 const vec3 SNOW_COLOR = vec3(0.85,0.98,1.0);
 const vec3 FOG_COLOR = vec3(0.0,0.04,0.05);
 const vec3 DEEP_COLOR = vec3(0.0,0.12,0.2);
@@ -102,9 +105,10 @@ float mapTerrain(vec2 pos) {
     
     float height = h * 60.0 - 15.0;
     
-    // Clear a huge circle around the camera origin to form a valley for the lake
-    float dist = length(pos);
-    float valley = smoothstep(100.0, 250.0, dist);
+    // Create an infinite canyon along the Z axis for the lake
+    // Camera weaves around x=0, so this ensures we never crash into the mountains
+    float dist = abs(pos.x);
+    float valley = smoothstep(80.0, 250.0, dist);
     
     return height * valley - (1.0 - valley) * 50.0;
 }
@@ -293,21 +297,19 @@ vec3 getObjectColor(in vec3 p, const in vec3 cam, in vec3 e) {
     
     float t_ter_r = -1.0;
     float tr = 0.0;
-    for(int i=0; i<40; i++) {
+    for(int i=0; i<30; i++) {
         vec3 rpos = cam + rdir * tr;
-        rpos.z += iTime * 5.0; // Shift terrain with camera
         float h = mapTerrain(rpos.xz);
         if(rpos.y < h) { t_ter_r = tr; break; }
-        tr += max(0.5, (rpos.y - h) * 0.5);
+        // Adaptive raymarching: step size increases with distance to save GPU cycles
+        tr += max(0.5 + tr * 0.01, (rpos.y - h) * 0.5);
         if(tr > 400.0) break;
     }
     
     vec3 reflection = getSkyBg(rdir);
-    if (t_ter_r > 0.0) {
+    if(t_ter_r > 0.0) {
         vec3 tp = cam + rdir * t_ter_r;
-        tp.z += iTime * 5.0;
-        vec3 scam = cam; scam.z += iTime * 5.0;
-        reflection = getTerrainColor(tp, rdir, scam);
+        reflection = getTerrainColor(tp, rdir, cam);
     }
    
     col = mix(col,reflection,fresnel);
@@ -331,29 +333,26 @@ void mainImage( out vec4 fragColor, in vec2 fragCoord ) {
     float time = iTime - iTimeDelta * bn.x;  
     vec2 mouse = iMouse.xy / iResolution.xy * 4.0 - 2.0;
         
-    // ray
-    float xst = time * 0.3;
-    vec3 ori = vec3(sin(xst)*10.0,5.0,-time*5.0);
+    // ray (Calculated in Vertex Shader for massive performance gain)
+    vec3 ori = vOri;
+    mat3 rot = vRot;
     
-    vec3 ang = vec3(cos(xst+1.0)*0.1,PI*0.1, cos(xst)*0.4);
-    if(iMouse.z > 0.0) ang = vec3(0.0,clamp(2.0-iMouse.y*0.01,-0.3,PI),iMouse.x*0.01);
-	mat3 rot = fromEuler(ang);
-    
-    vec3 dir = normalize(vec3(uv.xy,-1.5)); dir.z += length(uv) * 0.05;   
+    vec3 dir = normalize(vec3(uv.xy,-1.5)); 
+    dir.z += length(uv) * 0.05;   
     dir = normalize(dir * rot);
              
     // raymarch terrain
     float t_ter = -1.0;
     float t_step = 0.0;
-    for(int i=0; i<80; i++) {
+    for(int i=0; i<70; i++) {
         vec3 pos = ori + dir * t_step;
-        pos.z += iTime * 5.0; // Shift terrain with camera
         float h = mapTerrain(pos.xz);
         if(pos.y < h) {
             t_ter = t_step;
             break;
         }
-        t_step += max(0.2, (pos.y - h) * 0.4);
+        // Adaptive raymarching: take larger steps for distant mountains
+        t_step += max(0.2 + t_step * 0.01, (pos.y - h) * 0.4);
         if(t_step > 500.0) break;
     }
     
@@ -369,9 +368,7 @@ void mainImage( out vec4 fragColor, in vec2 fragCoord ) {
         color = getObjectColor(p, ori, dir);
     } else if (t_ter > 0.0) {
         vec3 tp = ori + dir * t_ter;
-        tp.z += iTime * 5.0;
-        vec3 sori = ori; sori.z += iTime * 5.0;
-        color = getTerrainColor(tp, dir, sori);
+        color = getTerrainColor(tp, dir, ori);
     }
     
     // post
